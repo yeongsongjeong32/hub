@@ -1,37 +1,59 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
-const links = [
-  { name: "넷플릭스", category: "OTT", url: "https://www.netflix.com/kr/", mark: "N", color: "#e50914", description: "영화와 시리즈를 만나는 곳", tag: "글로벌" },
-  { name: "티빙", category: "OTT", url: "https://www.tving.com/", mark: "T", color: "#ff1744", description: "오리지널부터 실시간 방송까지", tag: "국내 인기" },
-  { name: "웨이브", category: "OTT", url: "https://www.wavve.com/", mark: "W", color: "#286bff", description: "보고 싶은 방송과 콘텐츠", tag: "방송·영화" },
-  { name: "네이버 웹툰", category: "웹툰", url: "https://comic.naver.com/", mark: "웹", color: "#00c73c", description: "매일 새롭게 만나는 웹툰", tag: "공식 플랫폼" },
-  { name: "카카오웹툰", category: "웹툰", url: "https://webtoon.kakao.com/", mark: "K", color: "#ffd300", description: "취향을 채워주는 이야기", tag: "공식 플랫폼" },
-  { name: "왓챠", category: "OTT", url: "https://watcha.com/", mark: "W", color: "#ff0558", description: "취향에 맞는 콘텐츠 탐색", tag: "취향 추천" },
-];
-
-const categories = ["전체", "OTT", "웹툰"];
+type LinkItem = { id: string; name: string; url: string; category: string; note: string };
+const categories = ["전체", "작업", "읽을거리", "영상", "기타"];
+const storageKey = "moa-links-v2";
 
 export default function Home() {
+  const [links, setLinks] = useState<LinkItem[]>([]);
   const [category, setCategory] = useState("전체");
   const [query, setQuery] = useState("");
-  const shown = useMemo(() => links.filter((item) => (category === "전체" || item.category === category) && `${item.name} ${item.description}`.toLowerCase().includes(query.toLowerCase())), [category, query]);
+  const [adding, setAdding] = useState(false);
+  const [name, setName] = useState("");
+  const [url, setUrl] = useState("");
+  const [kind, setKind] = useState("작업");
+  const [note, setNote] = useState("");
+
+  useEffect(() => {
+    try { setLinks(JSON.parse(localStorage.getItem(storageKey) || "[]")); } catch { setLinks([]); }
+  }, []);
+
+  const shown = useMemo(() => links.filter((link) => (category === "전체" || link.category === category) && `${link.name} ${link.note} ${link.url}`.toLowerCase().includes(query.toLowerCase())), [links, category, query]);
+  const save = (next: LinkItem[]) => { setLinks(next); localStorage.setItem(storageKey, JSON.stringify(next)); };
+
+  function addLink(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    let safeUrl = url.trim();
+    if (!/^https?:\/\//i.test(safeUrl)) safeUrl = `https://${safeUrl}`;
+    try { new URL(safeUrl); } catch { return; }
+    save([{ id: crypto.randomUUID(), name: name.trim(), url: safeUrl, category: kind, note: note.trim() }, ...links]);
+    setName(""); setUrl(""); setNote(""); setAdding(false);
+  }
 
   return (
-    <main className="page-shell">
-      <nav className="topbar"><a className="brand" href="#top"><span className="brand-icon">m</span> mo:a<span className="brand-dot">.</span></a><span className="top-note"><i /> 오늘도 취향을 모으는 중</span></nav>
-      <section className="hero" id="top">
-        <div className="hero-copy"><p className="eyebrow">YOUR PERSONAL LINK SPACE</p><h1>흩어진 즐겨찾기,<br /><em>여기서 한 번에.</em></h1><p className="hero-sub">자주 찾는 콘텐츠를 모아두고<br className="mobile-break" /> 더 가볍게 즐겨보세요.</p></div>
-        <div className="hero-art" aria-hidden="true"><div className="orbit orbit-one"/><div className="orbit orbit-two"/><div className="spark spark-a">✳</div><div className="spark spark-b">✦</div><div className="glass"><div className="glass-top"><span/><span/><span/></div><div className="glass-line line-long"/><div className="glass-line line-short"/><div className="glass-card"><span>▶</span><span/><span/></div></div><div className="float-chip chip-a">✦ WATCH</div><div className="float-chip chip-b">♡ READ</div></div>
+    <main className="layout">
+      <aside className="sidebar">
+        <a className="brand" href="#home"><span className="brand-mark">m</span><span>morrow<span className="brand-period">.</span></span></a>
+        <div className="side-caption">YOUR SPACE</div>
+        <button className="side-link chosen" onClick={() => setCategory("전체")}><span className="side-symbol">▦</span>내 링크<span className="side-count">{links.length}</span></button>
+        <div className="side-caption side-caption-lower">COLLECTIONS</div>
+        {categories.slice(1).map((item, i) => <button key={item} className={`side-link ${category === item ? "chosen" : ""}`} onClick={() => setCategory(item)}><span className={`side-dot dot-${i}`}/>{item}</button>)}
+        <div className="sidebar-bottom"><div className="mini-orbit">✳</div><p>좋은 발견을<br/><b>오래 간직해요.</b></p><span>작은 링크 보관소</span></div>
+      </aside>
+      <section className="main-area" id="home">
+        <header className="topline"><div className="breadcrumb">내 공간 <span>/</span> 링크 모음</div><div className="top-actions"><span className="today-label">A LITTLE SPACE FOR GOOD THINGS</span><div className="avatar">M</div></div></header>
+        <div className="content">
+          <section className="welcome"><div className="welcome-text"><div className="overline"><span/> MY PERSONAL ARCHIVE</div><h1>좋아하는 곳을<br/><i>잊지 않도록.</i></h1><p>자주 가는 사이트와 다시 보고 싶은 페이지를<br/>나만의 공간에 차곡차곡 모아보세요.</p><button className="primary-btn" onClick={() => setAdding(true)}><span>＋</span> 링크 추가하기</button></div><div className="welcome-art" aria-hidden="true"><div className="art-glow"/><div className="art-ring ring-a"/><div className="art-ring ring-b"/><div className="art-star star-one">✳</div><div className="art-star star-two">✦</div><div className="art-window"><div className="window-head"><span/><span/><span/></div><div className="window-content"><div className="window-badge">✦</div><div className="window-line wide"/><div className="window-line narrow"/><div className="window-row"><span/><span/><span/></div></div></div><div className="art-note note-one">save the little things</div><div className="art-note note-two">↗</div></div></section>
+          <section className="links-section"><div className="section-heading"><div><div className="section-kicker">YOUR BOOKMARKS</div><h2>모아둔 링크 <span>{String(links.length).padStart(2, "0")}</span></h2></div><label className="searchbox"><span>⌕</span><input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="링크 검색"/><kbd>⌘ K</kbd></label></div>
+            <div className="tools-row"><div className="tabs">{categories.map((item) => <button key={item} className={category === item ? "tab active-tab" : "tab"} onClick={() => setCategory(item)}>{item}{item === "전체" && <small>{links.length}</small>}</button>)}</div><button className="add-small" onClick={() => setAdding(true)}>＋ <span>새 링크</span></button></div>
+            {adding && <form className="add-form" onSubmit={addLink}><div className="form-title"><div><b>새 링크 추가</b><span>나중에 다시 찾기 쉽도록 저장해두세요.</span></div><button type="button" className="close-form" onClick={() => setAdding(false)}>×</button></div><div className="form-fields"><label>이름<input required value={name} onChange={(e) => setName(e.target.value)} placeholder="예: 내가 자주 가는 곳"/></label><label>주소<input required value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://example.com"/></label><label>분류<select value={kind} onChange={(e) => setKind(e.target.value)}>{categories.slice(1).map((c) => <option key={c}>{c}</option>)}</select></label><label>메모<input value={note} onChange={(e) => setNote(e.target.value)} placeholder="짧은 설명 (선택)"/></label></div><div className="form-actions"><button type="button" className="cancel-btn" onClick={() => setAdding(false)}>취소</button><button className="save-btn">저장하기 <span>↗</span></button></div></form>}
+            {shown.length ? <div className="bookmark-grid">{shown.map((link, i) => <article className="bookmark" key={link.id} style={{ animationDelay: `${i * 45}ms` }}><div className="bookmark-top"><div className="favicon">{link.name.slice(0, 1).toUpperCase()}</div><div className="bookmark-actions"><a href={link.url} target="_blank" rel="noreferrer" aria-label={`${link.name} 열기`}>↗</a><button onClick={() => save(links.filter((item) => item.id !== link.id))} aria-label={`${link.name} 삭제`}>×</button></div></div><div className="bookmark-meta">{link.category} <span>·</span> LINK</div><h3>{link.name}</h3><p>{link.note || new URL(link.url).hostname}</p><a className="visit-link" href={link.url} target="_blank" rel="noreferrer">열어보기 <span>↗</span></a></article>)}</div> : <div className="empty-state"><div className="empty-illustration"><span className="empty-back">↗</span><span className="empty-paper"><i>✳</i></span><span className="empty-dot"/></div><div className="empty-copy"><span>YOUR COLLECTION STARTS HERE</span><h3>{query ? "찾는 링크가 없어요." : "아직 비어 있어요."}</h3><p>{query ? "검색어를 바꾸거나 다른 분류를 살펴보세요." : "마음에 드는 사이트를 추가해 첫 번째 링크를 저장해보세요."}</p>{!query && <button className="empty-btn" onClick={() => setAdding(true)}>첫 링크 추가하기 <span>↗</span></button>}</div></div>}
+          </section>
+          <footer className="footer"><span>© 2026 MORROW</span><span>COLLECT WHAT MATTERS <i>✳</i></span></footer>
+        </div>
       </section>
-      <section className="collection">
-        <div className="section-head"><div><p className="eyebrow">CURATED FOR YOU</p><h2>나의 링크 모음 <span>{String(shown.length).padStart(2, "0")}</span></h2></div><label className="search"><span>⌕</span><input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="링크 검색" aria-label="링크 검색" />{query && <button onClick={() => setQuery("")} aria-label="검색어 지우기">×</button>}</label></div>
-        <div className="filter-row">{categories.map((item) => <button key={item} className={`filter ${category === item ? "active" : ""}`} onClick={() => setCategory(item)}>{item}</button>)}<span className="filter-caption">가볍게 둘러보고 바로 이동해요 <span>↗</span></span></div>
-        <div className="link-grid">{shown.map((item, index) => <a className="link-card" href={item.url} target="_blank" rel="noreferrer" key={item.name} style={{ animationDelay: `${index * 55}ms` }}><div className="card-head"><div className="service-icon" style={{ "--icon-color": item.color } as React.CSSProperties}>{item.mark}</div><span className="arrow">↗</span></div><div className="card-copy"><span className="card-category">{item.category} <b>·</b> {item.tag}</span><h3>{item.name}</h3><p>{item.description}</p></div><div className="card-foot"><span>바로가기</span><span className="card-line"/><span>↗</span></div></a>)}</div>
-        {shown.length === 0 && <div className="empty">검색 결과가 없어요. 다른 이름으로 찾아보세요.</div>}
-      </section>
-      <footer><a className="brand footer-brand" href="#top"><span className="brand-icon">m</span> mo:a<span className="brand-dot">.</span></a><span>좋아하는 것들을 한곳에 모아, <b>모아.</b></span><span className="footer-year">© 2026 mo:a</span></footer>
     </main>
   );
 }
