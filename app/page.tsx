@@ -15,45 +15,23 @@ export default function Home() {
   const [url, setUrl] = useState("");
   const [kind, setKind] = useState("작업");
   const [note, setNote] = useState("");
-
-  useEffect(() => {
-    try { setLinks(JSON.parse(localStorage.getItem(storageKey) || "[]")); } catch { setLinks([]); }
-  }, []);
-
-  const shown = useMemo(() => links.filter((link) => (category === "전체" || link.category === category) && `${link.name} ${link.note} ${link.url}`.toLowerCase().includes(query.toLowerCase())), [links, category, query]);
+  useEffect(() => { try { setLinks(JSON.parse(localStorage.getItem(storageKey) || "[]")); } catch { setLinks([]); } }, []);
+  const shown = useMemo(() => links.filter((x) => (category === "전체" || x.category === category) && `${x.name} ${x.note} ${x.url}`.toLowerCase().includes(query.toLowerCase())), [links, category, query]);
   const save = (next: LinkItem[]) => { setLinks(next); localStorage.setItem(storageKey, JSON.stringify(next)); };
-
   function addLink(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    let safeUrl = url.trim();
-    if (!/^https?:\/\//i.test(safeUrl)) safeUrl = `https://${safeUrl}`;
-    try { new URL(safeUrl); } catch { return; }
-    save([{ id: crypto.randomUUID(), name: name.trim(), url: safeUrl, category: kind, note: note.trim() }, ...links]);
+    event.preventDefault(); let address = url.trim(); if (!/^https?:\/\//i.test(address)) address = `https://${address}`;
+    try { new URL(address); } catch { return; }
+    save([{ id: crypto.randomUUID(), name: name.trim(), url: address, category: kind, note: note.trim() }, ...links]);
     setName(""); setUrl(""); setNote(""); setAdding(false);
   }
-
-  return (
-    <main className="layout">
-      <aside className="sidebar">
-        <a className="brand" href="#home"><span className="brand-mark">m</span><span>morrow<span className="brand-period">.</span></span></a>
-        <div className="side-caption">YOUR SPACE</div>
-        <button className="side-link chosen" onClick={() => setCategory("전체")}><span className="side-symbol">▦</span>내 링크<span className="side-count">{links.length}</span></button>
-        <div className="side-caption side-caption-lower">COLLECTIONS</div>
-        {categories.slice(1).map((item, i) => <button key={item} className={`side-link ${category === item ? "chosen" : ""}`} onClick={() => setCategory(item)}><span className={`side-dot dot-${i}`}/>{item}</button>)}
-        <div className="sidebar-bottom"><div className="mini-orbit">✳</div><p>좋은 발견을<br/><b>오래 간직해요.</b></p><span>작은 링크 보관소</span></div>
-      </aside>
-      <section className="main-area" id="home">
-        <header className="topline"><div className="breadcrumb">내 공간 <span>/</span> 링크 모음</div><div className="top-actions"><span className="today-label">A LITTLE SPACE FOR GOOD THINGS</span><div className="avatar">M</div></div></header>
-        <div className="content">
-          <section className="welcome"><div className="welcome-text"><div className="overline"><span/> MY PERSONAL ARCHIVE</div><h1>좋아하는 곳을<br/><i>잊지 않도록.</i></h1><p>자주 가는 사이트와 다시 보고 싶은 페이지를<br/>나만의 공간에 차곡차곡 모아보세요.</p><button className="primary-btn" onClick={() => setAdding(true)}><span>＋</span> 링크 추가하기</button></div><div className="welcome-art" aria-hidden="true"><div className="art-glow"/><div className="art-ring ring-a"/><div className="art-ring ring-b"/><div className="art-star star-one">✳</div><div className="art-star star-two">✦</div><div className="art-window"><div className="window-head"><span/><span/><span/></div><div className="window-content"><div className="window-badge">✦</div><div className="window-line wide"/><div className="window-line narrow"/><div className="window-row"><span/><span/><span/></div></div></div><div className="art-note note-one">save the little things</div><div className="art-note note-two">↗</div></div></section>
-          <section className="links-section"><div className="section-heading"><div><div className="section-kicker">YOUR BOOKMARKS</div><h2>모아둔 링크 <span>{String(links.length).padStart(2, "0")}</span></h2></div><label className="searchbox"><span>⌕</span><input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="링크 검색"/><kbd>⌘ K</kbd></label></div>
-            <div className="tools-row"><div className="tabs">{categories.map((item) => <button key={item} className={category === item ? "tab active-tab" : "tab"} onClick={() => setCategory(item)}>{item}{item === "전체" && <small>{links.length}</small>}</button>)}</div><button className="add-small" onClick={() => setAdding(true)}>＋ <span>새 링크</span></button></div>
-            {adding && <form className="add-form" onSubmit={addLink}><div className="form-title"><div><b>새 링크 추가</b><span>나중에 다시 찾기 쉽도록 저장해두세요.</span></div><button type="button" className="close-form" onClick={() => setAdding(false)}>×</button></div><div className="form-fields"><label>이름<input required value={name} onChange={(e) => setName(e.target.value)} placeholder="예: 내가 자주 가는 곳"/></label><label>주소<input required value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://example.com"/></label><label>분류<select value={kind} onChange={(e) => setKind(e.target.value)}>{categories.slice(1).map((c) => <option key={c}>{c}</option>)}</select></label><label>메모<input value={note} onChange={(e) => setNote(e.target.value)} placeholder="짧은 설명 (선택)"/></label></div><div className="form-actions"><button type="button" className="cancel-btn" onClick={() => setAdding(false)}>취소</button><button className="save-btn">저장하기 <span>↗</span></button></div></form>}
-            {shown.length ? <div className="bookmark-grid">{shown.map((link, i) => <article className="bookmark" key={link.id} style={{ animationDelay: `${i * 45}ms` }}><div className="bookmark-top"><div className="favicon">{link.name.slice(0, 1).toUpperCase()}</div><div className="bookmark-actions"><a href={link.url} target="_blank" rel="noreferrer" aria-label={`${link.name} 열기`}>↗</a><button onClick={() => save(links.filter((item) => item.id !== link.id))} aria-label={`${link.name} 삭제`}>×</button></div></div><div className="bookmark-meta">{link.category} <span>·</span> LINK</div><h3>{link.name}</h3><p>{link.note || new URL(link.url).hostname}</p><a className="visit-link" href={link.url} target="_blank" rel="noreferrer">열어보기 <span>↗</span></a></article>)}</div> : <div className="empty-state"><div className="empty-illustration"><span className="empty-back">↗</span><span className="empty-paper"><i>✳</i></span><span className="empty-dot"/></div><div className="empty-copy"><span>YOUR COLLECTION STARTS HERE</span><h3>{query ? "찾는 링크가 없어요." : "아직 비어 있어요."}</h3><p>{query ? "검색어를 바꾸거나 다른 분류를 살펴보세요." : "마음에 드는 사이트를 추가해 첫 번째 링크를 저장해보세요."}</p>{!query && <button className="empty-btn" onClick={() => setAdding(true)}>첫 링크 추가하기 <span>↗</span></button>}</div></div>}
-          </section>
-          <footer className="footer"><span>© 2026 MORROW</span><span>COLLECT WHAT MATTERS <i>✳</i></span></footer>
-        </div>
-      </section>
-    </main>
-  );
+  return <main className="site-shell">
+    <header className="masthead"><a className="wordmark" href="#home"><span className="mark">m</span> 모아<span className="wordmark-dot">.</span></a><span className="mast-note">MY LITTLE DIRECTORY</span><button className="header-add" onClick={() => setAdding(true)}><span>＋</span> 링크 추가</button></header>
+    <section className="intro" id="home"><div className="intro-copy"><div className="intro-label"><span/> PERSONAL LINK LIBRARY</div><h1>좋아하는 곳을<br/><em>한데 모아.</em></h1><p>자주 찾는 사이트와 다시 보고 싶은 페이지.<br/>나만의 작은 인터넷 지도를 만들어보세요.</p></div><div className="intro-aside"><div className="big-number">{String(links.length).padStart(2,"0")}</div><div className="number-caption">SAVED PLACES</div><div className="decor-stamp">FIND<br/>YOUR<br/>WAY <span>↗</span></div></div><div className="intro-rule"/></section>
+    <section className="directory"><div className="directory-head"><div><span className="section-index">01 / COLLECTION</span><h2>내 링크 <sup>{String(links.length).padStart(2,"0")}</sup></h2></div><label className="search"><span>⌕</span><input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="이름이나 주소 검색"/><kbd>⌘ K</kbd></label></div>
+      <div className="directory-controls"><div className="filters">{categories.map((c) => <button key={c} onClick={() => setCategory(c)} className={category === c ? "filter selected" : "filter"}>{c}{c === "전체" && <small>{links.length}</small>}</button>)}</div><span className="sort-note">최근 추가한 순 <span>↓</span></span></div>
+      {adding && <form className="add-form" onSubmit={addLink}><div className="form-heading"><div><span className="section-index">NEW BOOKMARK</span><h3>링크 추가하기</h3></div><button type="button" className="close-form" onClick={() => setAdding(false)}>×</button></div><div className="form-grid"><label>이름<input required value={name} onChange={(e) => setName(e.target.value)} placeholder="사이트 이름"/></label><label>주소<input required value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://example.com"/></label><label>분류<select value={kind} onChange={(e) => setKind(e.target.value)}>{categories.slice(1).map((x) => <option key={x}>{x}</option>)}</select></label><label>메모<input value={note} onChange={(e) => setNote(e.target.value)} placeholder="어떤 곳인지 한 줄로"/></label></div><div className="form-bottom"><span>링크는 이 브라우저에 저장됩니다.</span><div><button type="button" className="cancel" onClick={() => setAdding(false)}>취소</button><button className="submit">저장 <span>↗</span></button></div></div></form>}
+      {shown.length ? <div className="link-list">{shown.map((item, index) => <article className="link-card" key={item.id} style={{animationDelay:`${index*45}ms`}}><span className="card-index">{String(index+1).padStart(2,"0")}</span><div className="card-symbol">{item.name.slice(0,1).toUpperCase()}</div><div className="card-main"><div className="card-kind">{item.category}</div><h3>{item.name}</h3><p>{item.note || new URL(item.url).hostname}</p></div><div className="card-actions"><button onClick={() => save(links.filter((x) => x.id !== item.id))} aria-label={`${item.name} 삭제`}>삭제</button><a href={item.url} target="_blank" rel="noreferrer" aria-label={`${item.name} 열기`}>↗</a></div></article>)}</div> : <div className="empty"><div className="empty-mark">＋</div><div><span className="section-index">A PLACE FOR YOUR FAVORITES</span><h3>{query ? "검색 결과가 없어요." : "아직 모아둔 링크가 없어요."}</h3><p>{query ? "다른 이름으로 검색해보세요." : "첫 번째 링크를 추가하고 나만의 목록을 시작해보세요."}</p></div>{!query && <button onClick={() => setAdding(true)}>첫 링크 추가 <span>↗</span></button>}</div>}
+      <footer className="footer"><span>MOA / 2026</span><span>좋아하는 것들을 한데 모아.</span></footer>
+    </section>
+  </main>;
 }
